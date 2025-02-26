@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { calculateTax, TaxCalculationResult } from "../services/tax";
+import PDFReader from "./PDFReader";
 
 export default function ExchangeRateForm() {
   const [date, setDate] = useState("");
@@ -125,10 +126,34 @@ export default function ExchangeRateForm() {
     }
   };
 
+  const handleExtractedText = (extractedText: string) => {
+    // Extract Gross Proceeds (format: "Gross Proceeds Net Shares Net Cash $5,648.05")
+    const grossProceedsMatch = extractedText.match(
+      /Gross Proceeds.*?\$(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)/
+    );
+    const grossProceeds = grossProceedsMatch ? grossProceedsMatch[1] : "";
+    setGrossProceeds(grossProceeds.replace(/,/g, ""));
+
+    // Extract Exercise Date (format: "Exercise Date Tax Treatment 01/20/25")
+    const exerciseDateMatch = extractedText.match(
+      /Exercise Date.*?(\d{2}\/\d{2}\/\d{2})/
+    );
+    const exerciseDate = exerciseDateMatch ? exerciseDateMatch[1] : "";
+    if (exerciseDate) {
+      const [month, day, year] = exerciseDate.split("/");
+      const formattedDate = `20${year}-${month.padStart(2, "0")}-${day.padStart(
+        2,
+        "0"
+      )}`;
+      setDate(formattedDate);
+    }
+  };
+
   const mxnAmount = calculateMXN();
 
   return (
     <div className="max-w-xl mx-auto bg-white rounded-xl shadow-sm border border-gray-100 p-8">
+      <PDFReader onExtractedText={handleExtractedText} />
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="space-y-4">
           <div>
