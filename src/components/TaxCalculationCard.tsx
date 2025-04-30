@@ -38,7 +38,7 @@ export default function TaxCalculationCard({
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium text-gray-400">Tax Amount</p>
               <span className="text-xs font-medium px-2 py-1 bg-yellow-400 text-black rounded-full">
-                {tax?.bracket.percentage}% Rate
+                {tax?.effectiveRate.toFixed(2)}% Rate
               </span>
             </div>
             <p className="text-4xl font-black text-white mb-2">

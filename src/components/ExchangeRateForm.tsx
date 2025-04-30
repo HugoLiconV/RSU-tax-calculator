@@ -5,52 +5,7 @@ import { calculateTax, TaxCalculationResult } from "../services/tax";
 import PDFReader from "./PDFReader";
 import CalculationResultCard from "./CalculationResultCard";
 import TaxCalculationCard from "./TaxCalculationCard";
-
-const adjustDateForWeekend = (
-  date: string
-): {
-  adjustedDate: string;
-  warning: string | null;
-} => {
-  const [year, month, day] = date.split("-").map(Number);
-  const selectedDate = new Date(year, month - 1, day, 12, 0, 0);
-  const dayOfWeek = selectedDate.getDay();
-
-  if (dayOfWeek === 0 || dayOfWeek === 6) {
-    const adjustedDate = new Date(selectedDate);
-    if (dayOfWeek === 0) {
-      // Sunday
-      adjustedDate.setDate(adjustedDate.getDate() - 2);
-    } else {
-      // Saturday
-      adjustedDate.setDate(adjustedDate.getDate() - 1);
-    }
-
-    // Format date for the date picker (YYYY-MM-DD)
-    const adjustedYear = adjustedDate.getFullYear();
-    const adjustedMonth = String(adjustedDate.getMonth() + 1).padStart(2, "0");
-    const adjustedDay = String(adjustedDate.getDate()).padStart(2, "0");
-    const formattedDate = `${adjustedYear}-${adjustedMonth}-${adjustedDay}`;
-
-    // Format date for display in the warning message
-    const displayDate = adjustedDate.toLocaleDateString("en-US", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric"
-    });
-
-    return {
-      adjustedDate: formattedDate,
-      warning: `Weekend selected. Using previous Friday (${displayDate}) for exchange rate.`
-    };
-  }
-
-  return {
-    adjustedDate: date,
-    warning: null
-  };
-};
+import { adjustDateForWeekendAndHolidays } from "../utils/dateAdjustments";
 
 export default function ExchangeRateForm() {
   const [date, setDate] = useState("");
@@ -69,7 +24,7 @@ export default function ExchangeRateForm() {
 
   const handleDateBlur = () => {
     if (date) {
-      const { adjustedDate, warning } = adjustDateForWeekend(date);
+      const { adjustedDate, warning } = adjustDateForWeekendAndHolidays(date);
       setDate(adjustedDate);
       setDateWarning(warning);
     }
@@ -136,8 +91,9 @@ export default function ExchangeRateForm() {
         "0"
       )}`;
 
-      // Apply weekend validation to extracted date
-      const { adjustedDate, warning } = adjustDateForWeekend(formattedDate);
+      // Apply weekend and holiday validation to extracted date
+      const { adjustedDate, warning } =
+        adjustDateForWeekendAndHolidays(formattedDate);
       setDate(adjustedDate);
       setDateWarning(warning);
     }
