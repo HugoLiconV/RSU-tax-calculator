@@ -3,6 +3,54 @@
 import { useState } from "react";
 import { calculateTax, TaxCalculationResult } from "../services/tax";
 import PDFReader from "./PDFReader";
+import CalculationResultCard from "./CalculationResultCard";
+import TaxCalculationCard from "./TaxCalculationCard";
+
+const adjustDateForWeekend = (
+  date: string
+): {
+  adjustedDate: string;
+  warning: string | null;
+} => {
+  const [year, month, day] = date.split("-").map(Number);
+  const selectedDate = new Date(year, month - 1, day, 12, 0, 0);
+  const dayOfWeek = selectedDate.getDay();
+
+  if (dayOfWeek === 0 || dayOfWeek === 6) {
+    const adjustedDate = new Date(selectedDate);
+    if (dayOfWeek === 0) {
+      // Sunday
+      adjustedDate.setDate(adjustedDate.getDate() - 2);
+    } else {
+      // Saturday
+      adjustedDate.setDate(adjustedDate.getDate() - 1);
+    }
+
+    // Format date for the date picker (YYYY-MM-DD)
+    const adjustedYear = adjustedDate.getFullYear();
+    const adjustedMonth = String(adjustedDate.getMonth() + 1).padStart(2, "0");
+    const adjustedDay = String(adjustedDate.getDate()).padStart(2, "0");
+    const formattedDate = `${adjustedYear}-${adjustedMonth}-${adjustedDay}`;
+
+    // Format date for display in the warning message
+    const displayDate = adjustedDate.toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    });
+
+    return {
+      adjustedDate: formattedDate,
+      warning: `Weekend selected. Using previous Friday (${displayDate}) for exchange rate.`
+    };
+  }
+
+  return {
+    adjustedDate: date,
+    warning: null
+  };
+};
 
 export default function ExchangeRateForm() {
   const [date, setDate] = useState("");
@@ -11,19 +59,6 @@ export default function ExchangeRateForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dateWarning, setDateWarning] = useState<string | null>(null);
-
-  const adjustWeekendDate = (selectedDate: Date): Date => {
-    const day = selectedDate.getDay();
-    const newDate = new Date(selectedDate); // Create a new Date object to avoid mutating the original
-    if (day === 0) {
-      // Sunday
-      newDate.setDate(newDate.getDate() - 2);
-    } else if (day === 6) {
-      // Saturday
-      newDate.setDate(newDate.getDate() - 1);
-    }
-    return newDate;
-  };
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newDate = e.target.value;
@@ -34,55 +69,10 @@ export default function ExchangeRateForm() {
 
   const handleDateBlur = () => {
     if (date) {
-      // Create date at noon to avoid timezone issues
-      const [year, month, day] = date.split("-").map(Number);
-      const selectedDate = new Date(year, month - 1, day, 12, 0, 0);
-      const dayOfWeek = selectedDate.getDay();
-
-      if (dayOfWeek === 0 || dayOfWeek === 6) {
-        const adjustedDate = adjustWeekendDate(selectedDate);
-
-        // Format date for the date picker (YYYY-MM-DD)
-        const year = adjustedDate.getFullYear();
-        const month = String(adjustedDate.getMonth() + 1).padStart(2, "0");
-        const day = String(adjustedDate.getDate()).padStart(2, "0");
-        const formattedDateForPicker = `${year}-${month}-${day}`;
-
-        setDate(formattedDateForPicker);
-
-        // Format date for display in the warning message
-        const displayDate = adjustedDate.toLocaleDateString("en-US", {
-          weekday: "long",
-          year: "numeric",
-          month: "long",
-          day: "numeric"
-        });
-
-        setDateWarning(
-          `Weekend selected. Using previous Friday (${displayDate}) for exchange rate.`
-        );
-      } else {
-        setDateWarning(null);
-      }
+      const { adjustedDate, warning } = adjustDateForWeekend(date);
+      setDate(adjustedDate);
+      setDateWarning(warning);
     }
-  };
-
-  const formatUSD = (amount: number): string => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(amount);
-  };
-
-  const formatMXN = (amount: number | null): string => {
-    return new Intl.NumberFormat("es-MX", {
-      style: "currency",
-      currency: "MXN",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(amount ?? 0);
   };
 
   const calculateMXN = (): {
@@ -145,21 +135,33 @@ export default function ExchangeRateForm() {
         2,
         "0"
       )}`;
-      setDate(formattedDate);
+
+      // Apply weekend validation to extracted date
+      const { adjustedDate, warning } = adjustDateForWeekend(formattedDate);
+      setDate(adjustedDate);
+      setDateWarning(warning);
     }
   };
 
   const mxnAmount = calculateMXN();
 
   return (
-    <div className="max-w-xl mx-auto bg-white rounded-xl shadow-sm border border-gray-100 p-8">
-      <PDFReader onExtractedText={handleExtractedText} />
+    <div className="space-y-8">
+      <div className="bg-[#C3F3E3] rounded-2xl p-6">
+        <div className="flex flex-col space-y-2">
+          <label className="text-xl font-bold text-black mb-3">
+            Upload RSU Statement
+          </label>
+          <PDFReader onExtractedText={handleExtractedText} />
+        </div>
+      </div>
+
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="space-y-4">
-          <div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-[#A5B4FC] rounded-2xl p-6">
             <label
               htmlFor="date"
-              className="block text-sm font-medium text-gray-700 mb-2"
+              className="block text-xl font-bold text-black mb-3"
             >
               Select Date
             </label>
@@ -169,25 +171,27 @@ export default function ExchangeRateForm() {
               value={date}
               onChange={handleDateChange}
               onBlur={handleDateBlur}
-              className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-700"
+              className="w-full px-4 py-3 bg-white/90 rounded-xl text-lg font-medium focus:ring-4 focus:ring-indigo-400 outline-none transition-all text-black"
               required
             />
             {dateWarning && (
-              <p className="mt-2 text-sm text-amber-600 bg-amber-50 p-2 rounded-md">
-                ⚠️ {dateWarning}
-              </p>
+              <div className="mt-3 bg-amber-100 rounded-xl p-3">
+                <p className="text-sm font-bold text-amber-700">
+                  ⚠️ {dateWarning}
+                </p>
+              </div>
             )}
           </div>
 
-          <div>
+          <div className="bg-[#FFE4A0] rounded-2xl p-6">
             <label
               htmlFor="grossProceeds"
-              className="block text-sm font-medium text-gray-700 mb-2"
+              className="block text-xl font-bold text-black mb-3"
             >
               Gross Proceeds (USD)
             </label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+              <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-xl font-bold">
                 $
               </span>
               <input
@@ -198,7 +202,7 @@ export default function ExchangeRateForm() {
                 placeholder="0.00"
                 step="0.01"
                 min="0"
-                className="w-full pl-8 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-700"
+                className="w-full pl-10 pr-4 py-3 bg-white/90 rounded-xl text-lg font-medium focus:ring-4 focus:ring-yellow-400 outline-none transition-all text-black"
               />
             </div>
           </div>
@@ -207,13 +211,12 @@ export default function ExchangeRateForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-blue-500 text-white py-3 px-4 rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+          className="w-full bg-[#FF90E8] hover:bg-[#FF7EE2] text-black py-4 px-6 rounded-2xl font-bold text-xl transition-all"
         >
           {loading ? (
             <span className="flex items-center justify-center">
               <svg
-                className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                xmlns="http://www.w3.org/2000/svg"
+                className="animate-spin -ml-1 mr-3 h-6 w-6"
                 fill="none"
                 viewBox="0 0 24 24"
               >
@@ -234,104 +237,28 @@ export default function ExchangeRateForm() {
               Loading...
             </span>
           ) : (
-            "Get Exchange Rate"
+            "Calculate Taxes"
           )}
         </button>
       </form>
 
       {error && (
-        <div className="mt-6 p-4 bg-red-50 border border-red-100 rounded-lg">
-          <p className="text-red-600 text-sm">{error}</p>
+        <div className="bg-red-100 rounded-2xl p-6">
+          <p className="text-lg font-bold text-red-700">{error}</p>
         </div>
       )}
 
-      {rate !== null && (
-        <div className="mt-6 p-6 bg-green-50 border border-green-100 rounded-lg space-y-4">
-          <div>
-            <p className="text-lg font-medium text-gray-900">
-              Exchange Rate:{" "}
-              <span className="text-green-600">{rate.toFixed(4)} MXN/USD</span>
-            </p>
-            <p className="text-sm text-gray-500 mt-1">
-              Date: {new Date(date).toLocaleDateString()}
-            </p>
-          </div>
-
-          {mxnAmount.original !== null && (
-            <div className="pt-4 border-t border-green-100">
-              <p className="text-sm text-gray-600 mb-1">Calculation Result:</p>
-              <div className="flex flex-col space-y-4">
-                <div className="flex justify-between items-center">
-                  <p className="text-gray-600">
-                    {formatUSD(parseFloat(grossProceeds))}
-                  </p>
-                  <p className="text-gray-600">×</p>
-                  <p className="text-gray-600">{rate.toFixed(4)} MXN/USD</p>
-                  <p className="text-gray-600">=</p>
-                  <p className="text-lg font-semibold text-green-600">
-                    {formatMXN(mxnAmount.original)}
-                  </p>
-                </div>
-
-                <div className="bg-blue-50 p-4 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-2">Rounded Amount:</p>
-                  <p className="text-xl font-bold text-blue-600 text-center">
-                    {formatMXN(mxnAmount.rounded)}
-                  </p>
-                  {mxnAmount.original !== mxnAmount.rounded && (
-                    <p className="text-xs text-gray-500 text-center mt-1">
-                      Rounded{" "}
-                      {mxnAmount.original > (mxnAmount.rounded ?? 0)
-                        ? "down"
-                        : "up"}{" "}
-                      from {formatMXN(mxnAmount.original)}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-6 bg-yellow-50 p-4 rounded-lg">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-3">
-                    Tax Calculation (ISR)
-                  </h3>
-                  <div className="space-y-2">
-                    <p className="text-sm text-gray-600">
-                      Tax Bracket:{" "}
-                      {formatMXN(mxnAmount.tax?.bracket.lowerLimit)} -{" "}
-                      {formatMXN(mxnAmount.tax?.bracket.upperLimit)}
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      Fixed Amount:{" "}
-                      {formatMXN(mxnAmount.tax?.bracket.fixedAmount)}
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      Rate: {mxnAmount.tax?.bracket.percentage}%
-                    </p>
-                    <div className="pt-2 border-t border-yellow-100">
-                      <p className="text-base font-medium text-gray-900">
-                        Tax Amount:{" "}
-                        <span className="text-red-600">
-                          {formatMXN(mxnAmount.tax?.taxAmount)}
-                        </span>
-                      </p>
-                      <p className="text-sm text-gray-600">
-                        Effective Tax Rate:{" "}
-                        {mxnAmount.tax?.effectiveRate.toFixed(2)}%
-                      </p>
-                      <p className="text-base font-medium text-gray-900 mt-2">
-                        Net Amount:{" "}
-                        <span className="text-green-600">
-                          {formatMXN(
-                            (mxnAmount.rounded ?? 0) -
-                              (mxnAmount.tax?.taxAmount ?? 0)
-                          )}
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+      {rate !== null && mxnAmount.original !== null && (
+        <div className="space-y-6">
+          <CalculationResultCard
+            grossProceeds={grossProceeds}
+            rate={rate}
+            originalAmount={mxnAmount.original}
+          />
+          <TaxCalculationCard
+            tax={mxnAmount.tax}
+            roundedAmount={mxnAmount.rounded}
+          />
         </div>
       )}
     </div>

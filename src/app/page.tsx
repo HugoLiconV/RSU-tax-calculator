@@ -2,15 +2,16 @@ import ExchangeRateForm from "components/components/ExchangeRateForm";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-gray-50 py-12 px-4">
+    <main className="min-h-screen bg-black py-12 px-4">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-semibold text-gray-900 mb-2">
-          Exchange Rate Calculator
-        </h1>
-        <p className="text-gray-600 mb-8">
-          Get the official USD to MXN exchange rate from Diario Oficial de la
-          Federación
-        </p>
+        <div className="mb-12">
+          <h1 className="text-6xl font-black text-white mb-3 font-geist-sans">
+            RSU Tax Calculator
+          </h1>
+          <p className="text-xl text-gray-400 font-medium">
+            Calculate your RSU taxes in Mexico using the official exchange rate
+          </p>
+        </div>
         <ExchangeRateForm />
       </div>
     </main>

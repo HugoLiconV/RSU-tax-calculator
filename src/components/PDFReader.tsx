@@ -14,6 +14,7 @@ type Props = {
 const PDFReader = ({ onExtractedText }: Props) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
 
   const handleFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -26,7 +27,7 @@ const PDFReader = ({ onExtractedText }: Props) => {
       setError("No file selected");
       return;
     }
-
+    setFileName(file.name);
     const reader = new FileReader();
     reader.readAsArrayBuffer(file);
     reader.onload = async function () {
@@ -59,10 +60,20 @@ const PDFReader = ({ onExtractedText }: Props) => {
   };
 
   return (
-    <div>
-      {isLoading && <p>Loading...</p>}
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      <input type="file" accept="application/pdf" onChange={handleFileUpload} />
+    <div className="flex items-center space-x-3">
+      <label className="bg-black text-white px-4 py-2 rounded-xl cursor-pointer hover:bg-gray-800 transition-colors font-medium">
+        Choose File
+        <input
+          type="file"
+          className="hidden"
+          accept="application/pdf"
+          onChange={handleFileUpload}
+        />
+      </label>
+      {error && <p className="text-red-400">{error}</p>}
+      <span className="text-black font-medium">
+        {isLoading ? "Loading..." : fileName || "No file chosen"}
+      </span>
     </div>
   );
 };
