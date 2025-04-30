@@ -41,7 +41,9 @@ const PDFReader = ({ onExtractedText }: Props) => {
           const page = await pdf.getPage(i);
           const content = await page.getTextContent();
           extractedText +=
-            content.items.map(item => item.str).join(" ") + "\n\n";
+            content.items
+              .map(item => ("str" in item ? item.str : ""))
+              .join(" ") + "\n\n";
         }
 
         onExtractedText(extractedText);
