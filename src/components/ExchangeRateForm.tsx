@@ -6,7 +6,10 @@ import PDFReader from "./PDFReader";
 import CalculationResultCard from "./CalculationResultCard";
 import TaxCalculationCard from "./TaxCalculationCard";
 import { adjustDateForWeekendAndHolidays } from "../utils/dateAdjustments";
-import { parseRsuStatement } from "../utils/pdfStatementParser";
+import {
+  parseRsuStatement,
+  type ParsedRsuStatement
+} from "../utils/pdfStatementParser";
 
 export default function ExchangeRateForm() {
   const [date, setDate] = useState("");
@@ -15,6 +18,8 @@ export default function ExchangeRateForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dateWarning, setDateWarning] = useState<string | null>(null);
+  const [parsedStatement, setParsedStatement] =
+    useState<ParsedRsuStatement | null>(null);
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newDate = e.target.value;
@@ -73,12 +78,12 @@ export default function ExchangeRateForm() {
   };
 
   const handleExtractedText = (extractedText: string) => {
-    const parsedStatement = parseRsuStatement(extractedText);
+    const nextStatement = parseRsuStatement(extractedText);
 
-    setGrossProceeds(parsedStatement.grossProceeds);
-
-    setDate(parsedStatement.adjustedDate);
-    setDateWarning(parsedStatement.dateWarning);
+    setParsedStatement(nextStatement);
+    setGrossProceeds(nextStatement.grossProceeds);
+    setDate(nextStatement.adjustedDate);
+    setDateWarning(nextStatement.dateWarning);
   };
 
   const mxnAmount = calculateMXN();
@@ -91,6 +96,71 @@ export default function ExchangeRateForm() {
             Upload RSU Statement
           </label>
           <PDFReader onExtractedText={handleExtractedText} />
+          {parsedStatement && parsedStatement.vestEvents.length > 0 && (
+            <div className="mt-4 rounded-2xl border border-black/10 bg-white/80 p-4 shadow-sm">
+              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-500">
+                    Parsed statement
+                  </p>
+                  <p className="text-lg font-bold text-black">
+                    {parsedStatement.vestEvents.length} vest event
+                    {parsedStatement.vestEvents.length === 1 ? "" : "s"} found
+                  </p>
+                  <p className="text-sm text-slate-700">
+                    Total gross proceeds from the statement: $
+                    {parsedStatement.grossProceeds}
+                  </p>
+                </div>
+
+                {parsedStatement.vestEvents.length > 1 && (
+                  <div className="rounded-xl bg-amber-100 px-4 py-3 text-sm font-semibold text-amber-900">
+                    Multiple vest rows were detected and combined for the tax
+                    calculation.
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-4 overflow-x-auto">
+                <table className="min-w-full border-separate border-spacing-0 text-left">
+                  <thead>
+                    <tr className="text-xs uppercase tracking-[0.18em] text-slate-500">
+                      <th className="border-b border-slate-200 px-3 py-2">
+                        Vest
+                      </th>
+                      <th className="border-b border-slate-200 px-3 py-2">
+                        Exercise date
+                      </th>
+                      <th className="border-b border-slate-200 px-3 py-2">
+                        Adjusted date
+                      </th>
+                      <th className="border-b border-slate-200 px-3 py-2 text-right">
+                        Gross proceeds
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {parsedStatement.vestEvents.map((event, index) => (
+                      <tr key={`${event.exerciseDate}-${index}`}>
+                        <td className="border-b border-slate-100 px-3 py-3 font-semibold text-black">
+                          {index + 1}
+                        </td>
+                        <td className="border-b border-slate-100 px-3 py-3 text-slate-700">
+                          {event.exerciseDate || "-"}
+                        </td>
+                        <td className="border-b border-slate-100 px-3 py-3 text-slate-700">
+                          {event.adjustedDate || "-"}
+                        </td>
+                        <td className="border-b border-slate-100 px-3 py-3 text-right font-semibold text-black">
+                          ${event.grossProceeds || "0.00"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
