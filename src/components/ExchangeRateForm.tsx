@@ -262,6 +262,7 @@ export default function ExchangeRateForm() {
             grossProceeds={grossProceeds}
             rate={rate}
             originalAmount={mxnAmount.original}
+            date={date}
           />
           <TaxCalculationCard
             tax={mxnAmount.tax}
