@@ -6,6 +6,7 @@ import PDFReader from "./PDFReader";
 import CalculationResultCard from "./CalculationResultCard";
 import TaxCalculationCard from "./TaxCalculationCard";
 import { adjustDateForWeekendAndHolidays } from "../utils/dateAdjustments";
+import { parseRsuStatement } from "../utils/pdfStatementParser";
 
 export default function ExchangeRateForm() {
   const [date, setDate] = useState("");
@@ -72,31 +73,12 @@ export default function ExchangeRateForm() {
   };
 
   const handleExtractedText = (extractedText: string) => {
-    // Extract Gross Proceeds (format: "Gross Proceeds Net Shares Net Cash $5,648.05")
-    const grossProceedsMatch = extractedText.match(
-      /Gross Proceeds.*?\$(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)/
-    );
-    const grossProceeds = grossProceedsMatch ? grossProceedsMatch[1] : "";
-    setGrossProceeds(grossProceeds.replace(/,/g, ""));
+    const parsedStatement = parseRsuStatement(extractedText);
 
-    // Extract Exercise Date (format: "Exercise Date Tax Treatment 01/20/25")
-    const exerciseDateMatch = extractedText.match(
-      /Exercise Date.*?(\d{2}\/\d{2}\/\d{2})/
-    );
-    const exerciseDate = exerciseDateMatch ? exerciseDateMatch[1] : "";
-    if (exerciseDate) {
-      const [month, day, year] = exerciseDate.split("/");
-      const formattedDate = `20${year}-${month.padStart(2, "0")}-${day.padStart(
-        2,
-        "0"
-      )}`;
+    setGrossProceeds(parsedStatement.grossProceeds);
 
-      // Apply weekend and holiday validation to extracted date
-      const { adjustedDate, warning } =
-        adjustDateForWeekendAndHolidays(formattedDate);
-      setDate(adjustedDate);
-      setDateWarning(warning);
-    }
+    setDate(parsedStatement.adjustedDate);
+    setDateWarning(parsedStatement.dateWarning);
   };
 
   const mxnAmount = calculateMXN();
