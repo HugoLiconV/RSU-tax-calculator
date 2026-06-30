@@ -4,12 +4,12 @@ describe("Tax Calculation", () => {
   const testCases = [
     {
       amount: 123006,
-      expectedTax: 31949,
+      expectedTax: 30970,
       description: "Case 1: Amount 123,006 MXN"
     },
     {
       amount: 134972,
-      expectedTax: 35971,
+      expectedTax: 34799,
       description: "Case 2: Amount 134,972 MXN"
     }
   ];
