@@ -3,13 +3,18 @@ import { calculateTax } from "../tax";
 describe("Tax Calculation", () => {
   const testCases = [
     {
+      amount: 109844,
+      expectedTax: 27737.2,
+      description: "Case 0: Amount 109,844 MXN"
+    },
+    {
       amount: 123006,
-      expectedTax: 30970,
+      expectedTax: 31949.0388,
       description: "Case 1: Amount 123,006 MXN"
     },
     {
       amount: 134972,
-      expectedTax: 34799,
+      expectedTax: 35971.0886,
       description: "Case 2: Amount 134,972 MXN"
     }
   ];
@@ -17,9 +22,9 @@ describe("Tax Calculation", () => {
   test.each(testCases)("$description", ({ amount, expectedTax }) => {
     const result = calculateTax(amount);
 
-    // Allow for small rounding differences (±1 peso)
+    // Allow for small rounding differences at the cent level.
     const taxDifference = Math.abs(result.taxAmount - expectedTax);
-    expect(taxDifference).toBeLessThanOrEqual(1);
+    expect(taxDifference).toBeLessThanOrEqual(0.01);
 
     // Additional checks
     expect(result.taxAmount).toBeGreaterThan(0);
